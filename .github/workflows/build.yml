@@ -5,7 +5,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o app.zip -d src
+      - name: Разложить файлы по папкам
+        run: |
+          M=src/app/src/main
+          mkdir -p $M/java/app/golos $M/assets $M/res/values $M/res/drawable
+          cp settings.gradle build.gradle gradle.properties src/
+          cp app.gradle src/app/build.gradle
+          cp *.java $M/java/app/golos/
+          cp AndroidManifest.xml $M/
+          cp index.html $M/assets/
+          cp styles.xml $M/res/values/
+          cp icon.xml $M/res/drawable/
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
