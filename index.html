@@ -23,6 +23,7 @@ input:focus,textarea:focus{border-color:var(--a);background:var(--card)}textarea
 .btn{font:600 15px system-ui,sans-serif;border:0;border-radius:14px;padding:14px;width:100%;margin-top:12px;background:var(--a);color:#fff}
 .btn.soft{background:var(--soft);color:var(--a)}.btn:active,#listen:active{transform:scale(.97)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chips button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 13px}
+.song{display:flex;gap:8px;margin-top:8px}.song button{font:inherit;border:0;border-radius:14px;padding:12px 14px;background:var(--bg);color:var(--ink);text-align:left}.song .play{flex:1}
 .row{display:flex;gap:8px}.row .btn{width:52px;margin:0;display:grid;place-items:center;flex:none;padding:12px}
 #log{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}#log:empty{display:none}
 .msg{max-width:86%;padding:11px 14px;border-radius:18px 18px 18px 6px;background:var(--bg)}.msg.me{align-self:flex-end;background:var(--a);color:#fff;border-radius:18px 18px 6px 18px}
@@ -51,14 +52,22 @@ nav button.sel{background:var(--soft);color:var(--a)}
 </section>
 
 <section class="page" id="mind">
- <div class="card"><h2>О вас</h2><label for="name">Имя ассистента (не «Алиса»)</label><input id="name">
-  <label for="about">Расскажите о себе</label><textarea id="about" rows="3"></textarea>
-  <label for="songs">Любимые песни</label><textarea id="songs" rows="3"></textarea></div>
+ <div class="card"><h2>О вас</h2><label for="name">Имя ассистента (не «Алиса»; можно варианты через запятую)</label><input id="name">
+  <label for="about">Расскажите о себе</label><textarea id="about" rows="3"></textarea></div>
  <div class="card"><h2>Память</h2><p class="dim">То, что ассистент запомнил сам. Лишнее можно стереть.</p><label for="memory">По одному факту в строке</label><textarea id="memory" rows="6"></textarea></div>
  <button class="btn save">Сохранить</button>
 </section>
 
+<section class="page" id="music">
+ <div class="card"><h2>Любимая музыка</h2><p class="dim">Нажмите на песню, и колонка включит её. Или скажите «включи мою музыку».</p>
+  <div class="row" style="margin-top:12px"><input id="song" placeholder="Песня или исполнитель"><button class="btn" id="addsong" aria-label="Добавить">+</button></div><div id="list"></div>
+  <button class="btn soft" id="stopmusic">Остановить музыку</button></div>
+ <textarea id="songs" hidden></textarea>
+</section>
+
 <section class="page" id="setup">
+ <div class="card"><h2>Прослушивание</h2><p class="dim">Отключите экономию батареи для приложения, чтобы телефон его не усыплял.</p><button class="btn soft" id="battery">Настройки батареи</button>
+  <label><input type="checkbox" id="flash" style="width:auto"> Световой сигнал колонки (опыт, меняет громкость на миг)</label></div>
  <div class="card"><h2>Нейросеть</h2><label for="base">Адрес API</label><input id="base"><label for="key">API-ключ</label><input id="key" type="password">
   <label for="model">Модель</label><input id="model" list="models"><datalist id="models"></datalist><button class="btn soft" id="load">Загрузить список моделей</button></div>
  <div class="card"><h2>Оформление</h2><div class="themes"><button data-th="light">Светлое</button><button data-th="warm">Тёплое</button><button data-th="dark">Тёмное</button></div></div>
@@ -70,6 +79,7 @@ nav button.sel{background:var(--soft);color:var(--a)}
  <button data-p="home" class="sel"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg>Главная</button>
  <button data-p="speaker"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="5"/><path d="M6 9h12"/></svg>Колонка</button>
  <button data-p="mind"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-8 15-8 16 0"/></svg>Обо мне</button>
+ <button data-p="music"><svg viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>Музыка</button>
  <button data-p="setup"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Настройки</button>
 </nav>
 <script>
@@ -77,14 +87,19 @@ const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)]
 let devs=[],chosen='',platform='',turn=.4,px=0,moved=0,hits=[],dirty=false,tt;
 const call=(a,d={})=>A.call(a,JSON.stringify(d));
 function toast(t,ms=3500){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),ms)}
-function data(){const d={key:$('key').value,device_id:chosen,platform};F.forEach(f=>d[f]=$(f).value);return d}
+function data(){const d={key:$('key').value,device_id:chosen,platform,flash:$('flash').checked?'1':''};F.forEach(f=>d[f]=$(f).value);return d}
 function save(){call('save',data());dirty=false}
-function say(t,me){const p=document.createElement('div');p.className='msg'+(me?' me':'');p.textContent=t;$('log').append(p);while($('log').children.length>8)$('log').firstChild.remove()}
+function songs(){return $('songs').value.split('\n').filter(x=>x.trim())}
+function drawSongs(){$('list').replaceChildren(...songs().map((n,i)=>{const r=document.createElement('div');r.className='song';
+ const p=document.createElement('button');p.className='play';p.textContent=n;p.onclick=()=>{save();call('play',{song:n})};
+ const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Удалить');x.onclick=()=>{const l=songs();l.splice(i,1);$('songs').value=l.join('\n');save();drawSongs()};
+ r.append(p,x);return r}))}
+function say(t,me){if(!t)return;const p=document.createElement('div');p.className='msg'+(me?' me':'');p.textContent=t;$('log').append(p);while($('log').children.length>8)$('log').firstChild.remove()}
 function on(e,d){
- if(e==='state'){if(!dirty){F.forEach(f=>$(f).value=d[f]);$('key').value=''}chosen=d.device_id;platform=d.platform;
+ if(e==='state'){if(!dirty){F.forEach(f=>$(f).value=d[f]);$('key').value=''}chosen=d.device_id;platform=d.platform;$('flash').checked=d.flash==='1';drawSongs();
   $('key').placeholder=d.hasKey?'Ключ сохранён':'Вставьте ключ';$('login').textContent=d.logged?'Вход в Яндекс выполнен':'Войти в Яндекс';
   $('listen').classList.toggle('on',d.listening);$('lt').textContent=d.listening?'Слушаю':'Прослушивание выключено';
-  $('lh').textContent=d.listening?'Скажите: «'+d.name+', …»':'Нажмите, чтобы ассистент слушал постоянно';label()}
+  $('lh').textContent=d.listening?'Скажите: «'+d.name.split(',')[0]+', …»':'Нажмите, чтобы ассистент слушал постоянно';label()}
  if(e==='code')toast('Введите на странице Яндекса код: '+d.user_code,60000);
  if(e==='devices'){devs=d;toast(d.length?'Нажмите на колонку в комнате':'Колонки не найдены')}
  if(e==='models'){$('models').replaceChildren(...d.map(m=>new Option(m.id)));toast('Моделей: '+d.length+'. Выберите в поле «Модель»')}
@@ -129,6 +144,10 @@ all('[data-th]').forEach(b=>b.onclick=()=>theme(b.dataset.th));
 all('[data-p]').forEach(b=>b.onclick=()=>{all('[data-p]').forEach(x=>x.classList.toggle('sel',x===b));all('.page').forEach(s=>s.classList.toggle('show',s.id===b.dataset.p));scrollTo(0,0)});
 F.concat('key').forEach(f=>$(f).oninput=()=>dirty=true);
 all('.save').forEach(b=>b.onclick=()=>{save();toast('Сохранено')});
+$('addsong').onclick=()=>{const v=$('song').value.trim();if(!v)return;$('songs').value=songs().concat(v).join('\n');$('song').value='';save();drawSongs()};
+$('stopmusic').onclick=()=>call('stopmusic');
+$('battery').onclick=()=>call('battery');
+$('flash').onchange=save;
 $('find').onclick=()=>{toast('Ищу колонки…',8000);call('find')};
 $('login').onclick=()=>call('login');
 $('test').onclick=()=>{save();setTimeout(()=>call('test'),300)};
@@ -138,5 +157,7 @@ $('send').onclick=()=>{const t=$('text').value.trim();if(!t)return;say(t,true);t
 all('.chips button').forEach(b=>b.onclick=()=>{$('text').value=b.textContent;$('send').click()});
 let saved='light';try{saved=localStorage.theme||'light'}catch(e){}theme(saved);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)call('state')});
+setInterval(()=>{if(!A.status||document.hidden)return;const s=A.status();if(!s)return;const [st,heard]=s.split('\n');
+ $('lt').textContent=st;if(heard)$('lh').textContent=heard.startsWith('Ошибка')?heard:'Услышано: «'+heard+'»'},300);
 requestAnimationFrame(draw);call('state');
 </script></body></html>

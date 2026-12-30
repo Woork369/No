@@ -14,7 +14,7 @@ import java.util.concurrent.*;
 import org.json.*;
 
 public class MainActivity extends Activity {
-    private static final String[] FIELDS = {"name", "about", "songs", "base", "model", "memory", "ip", "device_id", "platform"};
+    private static final String[] FIELDS = {"name", "about", "songs", "base", "model", "memory", "ip", "device_id", "platform", "flash"};
     private final ExecutorService pool = Executors.newCachedThreadPool();
     private WebView web;
 
@@ -33,6 +33,10 @@ public class MainActivity extends Activity {
 
     private void emit(String event, Object data) {
         runOnUiThread(() -> web.evaluateJavascript("on(" + JSONObject.quote(event) + "," + data + ")", null));
+    }
+
+    @JavascriptInterface public String status() {
+        return ListenService.running ? ListenService.status + "\n" + ListenService.heardText : "";
     }
 
     @JavascriptInterface public void call(String action, String json) {
@@ -58,9 +62,12 @@ public class MainActivity extends Activity {
                 break;
             case "find": emit("devices", find()); return;
             case "test": Core.say(this, "Привет! Всё работает."); emit("note", JSONObject.quote("Отправлено")); return;
-            case "ask": emit("answer", JSONObject.quote(Core.ask(this, in.getString("text")))); return;
+            case "ask": String a = Core.ask(this, in.getString("text")); emit("answer", JSONObject.quote(a == null ? "" : a)); return;
             case "models": emit("models", Core.llm(this, "/models", null).getJSONArray("data")); return;
             case "listen": runOnUiThread(this::toggle); return;
+            case "play": Core.command(this, "включи " + in.getString("song")); emit("note", JSONObject.quote("Отправил на колонку")); return;
+            case "stopmusic": Core.command(this, "стоп"); return;
+            case "battery": runOnUiThread(() -> startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))); return;
         }
         state();
     }
@@ -70,6 +77,7 @@ public class MainActivity extends Activity {
         for (String f : FIELDS) s.put(f, Core.get(this, f));
         s.put("logged", !Core.get(this, "token").isEmpty()).put("hasKey", !Core.get(this, "key").isEmpty())
             .put("listening", ListenService.running);
+        runOnUiThread(() -> web.setKeepScreenOn(ListenService.running));
         emit("state", s);
     }
 
