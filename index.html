@@ -45,7 +45,7 @@ header{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;bor
 .switch input::after{content:"";position:absolute;width:22px;height:22px;top:3px;left:3px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0003;transition:.2s}
 .switch input:checked{background:var(--a)}.switch input:checked::after{left:23px}
 input[type=range]{padding:0;background:none;accent-color:var(--a);height:36px}
-.row .btn{font-size:24px;border-radius:16px}.song{align-items:stretch}.song button{border:1px solid var(--line)}.song .play::before{content:"▶";color:var(--a);font-size:11px;margin-right:12px}
+.row .btn{font-size:24px;border-radius:16px}.song{align-items:stretch}.song button{border:1px solid var(--line)}.song .play{display:flex;align-items:center;gap:12px;padding:8px}.cover{width:48px;height:48px;border-radius:12px;object-fit:cover;flex:none;display:grid;place-items:center;background:var(--soft);color:var(--a);font-size:22px}
 nav button{font-size:10px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.stats button{border:1px solid var(--line);background:var(--card);color:var(--dim);border-radius:20px;padding:14px 4px;font:12px system-ui,sans-serif;box-shadow:var(--shadow)}.stats b{display:block;font-size:22px;color:var(--a);margin-bottom:2px}
 #web{position:fixed;top:14px;left:50%;transform:translate(-50%,-90px);display:flex;gap:10px;align-items:center;white-space:nowrap;background:var(--a);color:#fff;font-weight:600;padding:11px 18px;border-radius:99px;box-shadow:0 12px 26px -10px var(--a);transition:.3s;z-index:3;visibility:hidden}
@@ -80,6 +80,7 @@ nav button{font-size:10px}
 <section class="page" id="music">
  <div class="card"><h2>Любимая музыка</h2><p class="dim">Нажмите на песню, и колонка включит её. Или скажите «включи мою музыку».</p>
   <div class="row" style="margin-top:12px"><input id="song" placeholder="Песня или исполнитель"><button class="btn" id="addsong" aria-label="Добавить">+</button></div><div id="list"></div>
+  <button class="btn" id="like">Записать то, что играет</button>
   <button class="btn soft" id="stopmusic">Остановить музыку</button></div>
  <textarea id="songs" hidden></textarea>
 </section>
@@ -107,17 +108,18 @@ const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)]
 let devs=[],chosen='',platform='',turn=.4,px=0,moved=0,hits=[],dirty=false,tt;
 const call=(a,d={})=>A.call(a,JSON.stringify(d));
 function toast(t,ms=3500){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),ms)}
-function data(){const d={key:$('key').value,device_id:chosen,platform,flash:$('flash').checked?'1':''};F.forEach(f=>d[f]=$(f).value);['memory','shop','notes'].forEach(f=>{if(!edited[f])delete d[f]});return d}
+function data(){const d={key:$('key').value,device_id:chosen,platform,flash:$('flash').checked?'1':''};F.forEach(f=>d[f]=$(f).value);['memory','shop','notes','songs'].forEach(f=>{if(!edited[f])delete d[f]});return d}
 const edited={};
-function save(){call('save',data());dirty=false;delete edited.memory;delete edited.shop;delete edited.notes}
+function save(){call('save',data());dirty=false;delete edited.memory;delete edited.shop;delete edited.notes;delete edited.songs}
 function songs(){return $('songs').value.split('\n').filter(x=>x.trim())}
 function drawSongs(){$('list').replaceChildren(...songs().map((n,i)=>{const r=document.createElement('div');r.className='song';
- const p=document.createElement('button');p.className='play';p.textContent=n;p.onclick=()=>{save();call('play',{song:n})};
- const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Удалить');x.onclick=()=>{const l=songs();l.splice(i,1);$('songs').value=l.join('\n');save();drawSongs()};
+ const [title,img]=n.split('\t');const p=document.createElement('button');p.className='play';
+ const pic=document.createElement(img?'img':'span');pic.className='cover';if(img){pic.src=img;pic.alt=''}else pic.textContent='♪';p.append(pic,title);p.onclick=()=>{save();call('play',{song:title})};
+ const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Удалить');x.onclick=()=>{const l=songs();l.splice(i,1);$('songs').value=l.join('\n');edited.songs=1;save();drawSongs()};
  r.append(p,x);return r}))}
 function say(t,me){if(!t)return;const p=document.createElement('div');p.className='msg'+(me?' me':'');p.textContent=t;$('log').append(p);while($('log').children.length>8)$('log').firstChild.remove()}
 function on(e,d){
- if(e==='state'){if(!dirty){F.forEach(f=>$(f).value=d[f]);$('key').value=''}chosen=d.device_id;platform=d.platform;$('flash').checked=d.flash==='1';drawSongs();const n=x=>(x||'').split('\n').filter(Boolean).length;$('s2').textContent=n(d.shop)+n(d.notes);$('s3').textContent=n(d.memory);$('s1').textContent=d.device_id&&d.ip?'Есть':'Нет';
+ if(e==='state'){if(!edited.songs)$('songs').value=d.songs;if(!dirty){F.forEach(f=>$(f).value=d[f]);$('key').value=''}chosen=d.device_id;platform=d.platform;$('flash').checked=d.flash==='1';drawSongs();const n=x=>(x||'').split('\n').filter(Boolean).length;$('s2').textContent=n(d.shop)+n(d.notes);$('s3').textContent=n(d.memory);$('s1').textContent=d.device_id&&d.ip?'Есть':'Нет';
   $('key').placeholder=d.hasKey?'Ключ сохранён':'Вставьте ключ';$('login').textContent=d.logged?'Вход в Яндекс выполнен':'Войти в Яндекс';
   $('listen').classList.toggle('on',d.listening);$('lt').textContent=d.listening?'Слушаю':'Прослушивание выключено';
   $('lh').textContent=d.listening?'Скажите: «'+d.name.split(',')[0]+', …»':'Нажмите, чтобы ассистент слушал постоянно';label()}
@@ -165,7 +167,8 @@ all('[data-th]').forEach(b=>b.onclick=()=>theme(b.dataset.th));
 all('[data-p]').forEach(b=>b.onclick=()=>{all('[data-p]').forEach(x=>x.classList.toggle('sel',x===b));all('.page').forEach(s=>s.classList.toggle('show',s.id===b.dataset.p));scrollTo(0,0)});
 F.concat('key').forEach(f=>$(f).oninput=()=>{dirty=true;edited[f]=1});
 all('.save').forEach(b=>b.onclick=()=>{save();toast('Сохранено')});
-$('addsong').onclick=()=>{const v=$('song').value.trim();if(!v)return;$('songs').value=songs().concat(v).join('\n');$('song').value='';save();drawSongs()};
+$('addsong').onclick=()=>{const v=$('song').value.trim();if(!v)return;$('song').value='';save();toast('Ищу обложку…');call('addsong',{q:v})};
+$('like').onclick=()=>{save();call('like')};
 $('stopmusic').onclick=()=>call('stopmusic');
 $('battery').onclick=()=>call('battery');
 $('flash').onchange=save;

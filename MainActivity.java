@@ -67,6 +67,8 @@ public class MainActivity extends Activity {
             case "listen": runOnUiThread(this::toggle); return;
             case "play": Core.command(this, "включи " + in.getString("song")); emit("note", JSONObject.quote("Отправил на колонку")); return;
             case "volume": Core.station(this, new JSONObject().put("command", "setVolume").put("volume", in.getInt("v") / 100.0)); return;
+            case "like": emit("note", JSONObject.quote(Core.likeCurrent(this))); break;
+            case "addsong": emit("note", JSONObject.quote(Core.addSong(this, in.getString("q")))); break;
             case "netcheck": emit("note", JSONObject.quote(Tools.check())); return;
             case "stopmusic": Core.command(this, "стоп"); return;
             case "battery": runOnUiThread(() -> startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))); return;

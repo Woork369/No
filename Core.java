@@ -82,6 +82,7 @@ final class Core {
     private static long talkAt;
     static volatile String alice = "IDLE";
     static volatile double volume = -1;
+    static volatile JSONObject player;
     private static final ConcurrentHashMap<String, CompletableFuture<Boolean>> pending = new ConcurrentHashMap<>();
 
     /** Держим одно соединение с колонкой: так ответы приходят заметно быстрее. */
@@ -110,7 +111,7 @@ final class Core {
                     try {
                         JSONObject j = new JSONObject(text);
                         JSONObject st = j.optJSONObject("state");
-                        if (st != null) { alice = st.optString("aliceState", alice); volume = st.optDouble("volume", volume); }
+                        if (st != null) { alice = st.optString("aliceState", alice); volume = st.optDouble("volume", volume); player = st.optJSONObject("playerState"); }
                         CompletableFuture<Boolean> f = pending.get(j.optString("requestId"));
                         if (f != null) f.complete(true);
                     } catch (JSONException ignored) {}
@@ -214,6 +215,43 @@ final class Core {
 
     static volatile boolean searching;
 
+    private static String cover(String uri) {
+        return uri.isEmpty() ? "" : "https://" + uri.replaceFirst("^https?://", "").replace("%%", "200x200");
+    }
+    /** Строка песни: название, табуляция, адрес обложки. */
+    private static synchronized String keepSong(Context c, String title, String image) {
+        title = title.replace('\t', ' ').replace('\n', ' ').trim();
+        for (String x : get(c, "songs").split("\n"))
+            if (x.split("\t")[0].equalsIgnoreCase(title)) return "Эта песня уже в любимых: " + title;
+        put(c, "songs", (get(c, "songs") + "\n" + title + "\t" + image).trim());
+        return "Записал в любимые: " + title;
+    }
+    /** Ищет песню в Яндекс Музыке по названию или словам, чтобы взять обложку. */
+    static String addSong(Context c, String query) {
+        try {
+            JSONObject r = send(new Request.Builder()
+                .url("https://api.music.yandex.net/search?type=track&page=0&text=" + java.net.URLEncoder.encode(query, "UTF-8"))
+                .header("Authorization", "OAuth " + get(c, "token")));
+            JSONObject t = r.getJSONObject("result").getJSONObject("tracks").getJSONArray("results").getJSONObject(0);
+            JSONArray artists = t.optJSONArray("artists");
+            String artist = artists != null && artists.length() > 0 ? artists.getJSONObject(0).optString("name") + " — " : "";
+            return keepSong(c, artist + t.getString("title"), cover(t.optString("coverUri")));
+        } catch (Exception e) {
+            return keepSong(c, query, "") + ". Обложку найти не удалось";
+        }
+    }
+    /** Сохраняет то, что сейчас играет на колонке. */
+    static String likeCurrent(Context c) throws Exception {
+        station(c, new JSONObject().put("command", "softwareVersion"));
+        Thread.sleep(900);
+        JSONObject p = player;
+        if (p == null || p.optString("title").isEmpty()) return "Колонка не сообщает, что сейчас играет.";
+        String artist = p.optString("subtitle");
+        JSONObject extra = p.optJSONObject("extra");
+        String image = extra == null ? "" : cover(extra.optString("coverURI"));
+        return keepSong(c, (artist.isEmpty() ? "" : artist + " — ") + p.getString("title"), image);
+    }
+
     private static String chat(Context c, JSONArray msgs) throws Exception {
         return llm(c, "/chat/completions", new JSONObject().put("model", get(c, "model")).put("messages", msgs).put("max_tokens", 600))
             .getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
@@ -241,9 +279,12 @@ final class Core {
         if (s.matches("(который час|сколько (сейчас )?времени)")) {
             String t = "Сейчас " + now("HH:mm"); say(c, t); return t;
         }
+        if (s.matches("((запиши|запомни|сохрани|добавь) (эту )?(песню|трек)( в (мои )?любим[а-я ]+)?|добавь в любимые|мне нравится эта песня)")) {
+            String t = likeCurrent(c); say(c, t); return t;
+        }
         if (s.matches("(включи|поставь) (мою |мои )?(любим[а-я]+ )?(музыку|песню|песни)")) {
             java.util.List<String> songs = new java.util.ArrayList<>();
-            for (String x : get(c, "songs").split("\n")) if (!x.trim().isEmpty()) songs.add(x.trim());
+            for (String x : get(c, "songs").split("\n")) if (!x.trim().isEmpty()) songs.add(x.split("\t")[0].trim());
             command(c, songs.isEmpty() ? "включи музыку" : "включи " + songs.get(new java.util.Random().nextInt(songs.size())));
             return null;
         }
@@ -254,11 +295,12 @@ final class Core {
         String system = "Ты голосовой ассистент по имени " + get(c, "name").split(",")[0] + ". Ты не Алиса. Характер: " + get(c, "style")
             + ". Отвечай по-русски, без разметки, 1–3 предложения. Сегодня " + now("EEEE, d MMMM yyyy, HH:mm")
             + ". Город пользователя: " + get(c, "city") + ". О нём: " + get(c, "about") + ". Ты помнишь: " + get(c, "memory")
-            + ". Список покупок: " + get(c, "shop") + ". Заметки: " + get(c, "notes")
+            + ". Любимые песни: " + get(c, "songs").replaceAll("\t[^\n]*", "") + ". Список покупок: " + get(c, "shop") + ". Заметки: " + get(c, "notes")
             + ". У тебя есть выход в интернет через приложение: если нужны свежие или точные сведения, ответь только [SEARCH: запрос]; "
             + "для погоды только [WEATHER: город в именительном падеже]. Действия выполняй метками после ответа: "
             + "[ADD: покупка] (по метке на каждую), [REMOVE: покупка], [NOTE: заметка], [REMIND: минуты|о чём], [MEMO: новый факт о пользователе], "
-            + "[ALICE: команда колонке с глагола]. Метки ставь только по просьбе пользователя (MEMO можно самому). Пароли и номера карт не записывай. "
+            + "[ALICE: команда колонке с глагола], [SONG: исполнитель название] чтобы записать в любимые (если пользователь назвал песню или напел строчку; не уверен в песне — спроси), "
+            + "[LIKE] чтобы записать то, что сейчас играет. Слова песен не цитируй. Метки ставь только по просьбе пользователя (MEMO можно самому). Пароли и номера карт не записывай. "
             + "Если фраза явно обращена не к тебе, ответь только [SKIP].";
         JSONArray msgs = new JSONArray().put(new JSONObject().put("role", "system").put("content", system));
         for (int i = 0; i < history.length(); i++) msgs.put(history.get(i));
@@ -293,7 +335,10 @@ final class Core {
                 default: break;
             }
         }
+        Matcher song = Pattern.compile("\\[SONG:\\s*([^\\]]+)\\]").matcher(out);
+        String saved = song.find() ? addSong(c, song.group(1).trim()) : out.contains("[LIKE]") ? likeCurrent(c) : "";
         String text = out.replaceAll("\\[[A-Z]+(:[^\\]]*)?\\]", "").replaceAll("[*#`]", "").trim();
+        if (!saved.isEmpty()) text = saved;
         if (text.isEmpty()) text = "Готово.";
         history.put(user).put(new JSONObject().put("role", "assistant").put("content", text));
         while (history.length() > 10) history.remove(0);
