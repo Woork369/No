@@ -2,7 +2,18 @@ plugins { id 'com.android.application' }
 android {
     namespace 'app.golos'
     compileSdk 34
-    defaultConfig { applicationId 'app.golos'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
+    defaultConfig {
+        applicationId 'app.golos'; minSdk 26; targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer)
+        versionName '1.1'
+    }
+    // постоянный ключ: новые сборки ставятся поверх старых
+    signingConfigs {
+        debug {
+            storeFile rootProject.file('../golos.keystore')
+            storePassword 'golos123'; keyAlias 'golos'; keyPassword 'golos123'
+        }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies { implementation 'com.squareup.okhttp3:okhttp:4.12.0' }
