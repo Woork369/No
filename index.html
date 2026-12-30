@@ -34,13 +34,28 @@ nav button.sel{background:var(--soft);color:var(--a)}
 #toast{position:fixed;left:16px;right:16px;bottom:92px;background:var(--ink);color:var(--bg);padding:13px 16px;border-radius:16px;opacity:0;pointer-events:none;transition:.25s;transform:translateY(10px);z-index:2}
 #toast.show{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body{background:radial-gradient(120% 340px at 50% -60px,var(--soft),transparent) no-repeat,var(--bg)}
+header{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:15px;background:linear-gradient(145deg,var(--a2),var(--a));display:grid;place-items:center;color:#fff;box-shadow:0 8px 18px -8px var(--a)}
+.card{border-radius:26px;padding:20px}h2{font-size:17px;letter-spacing:-.2px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.tiles button{font:600 12px system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 4px;box-shadow:var(--shadow);display:grid;justify-items:center;gap:8px}
+.tiles svg{color:var(--a);background:var(--soft);width:40px;height:40px;padding:9px;border-radius:13px}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink);font-size:14px}
+.switch input{appearance:none;width:48px;height:28px;flex:none;border-radius:99px;padding:0;background:var(--line);position:relative;border:0}
+.switch input::after{content:"";position:absolute;width:22px;height:22px;top:3px;left:3px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0003;transition:.2s}
+.switch input:checked{background:var(--a)}.switch input:checked::after{left:23px}
+input[type=range]{padding:0;background:none;accent-color:var(--a);height:36px}
+.row .btn{font-size:24px;border-radius:16px}.song{align-items:stretch}.song button{border:1px solid var(--line)}.song .play::before{content:"▶";color:var(--a);font-size:11px;margin-right:12px}
+nav button{font-size:10px}
 </style></head><body>
-<header><h1>Свой голос</h1><p class="dim" id="sub">Ваш ассистент на колонке</p></header>
+<header><div class="logo"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 3v18M16 7v10M20 10v4"/></svg></div><div><h1>Свой голос</h1><p class="dim" id="sub">Ваш ассистент на колонке</p></div></header>
 
 <section class="page show" id="home">
  <div class="card hero"><button id="listen" aria-label="Прослушивание"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <h2 id="lt">Прослушивание выключено</h2><p class="dim" id="lh">Нажмите, чтобы ассистент слушал постоянно</p></div>
- <div class="card"><h2>Спросить</h2><p class="dim">Ответ прозвучит на колонке.</p><div class="chips"><button>Расскажи интересный факт</button><button>Что мне приготовить на ужин?</button><button>Включи мою любимую музыку</button></div><div id="log"></div><div class="row"><input id="text" placeholder="Напишите вопрос"><button class="btn" id="send" aria-label="Отправить"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div>
+ <div class="tiles"><button data-q="какая погода"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 000-8 6 6 0 00-11-1 4.5 4.5 0 001 9z"/></svg>Погода</button><button data-q="расскажи новости"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>Новости</button><button data-q="курс валют"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M7 15l4-5 3 3 5-7"/></svg>Курсы</button><button data-q="доброе утро"><svg viewBox="0 0 24 24"><path d="M12 4v2M4 12h2M18 12h2M6 6l1.5 1.5M18 6l-1.5 1.5M8 14a4 4 0 018 0M3 18h18"/></svg>Сводка</button><button data-q="что в списке покупок"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 016 0"/></svg>Покупки</button><button data-q="повтори"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8H7M10 1L7 4l3 3"/></svg>Повторить</button></div>
+ <div class="card"><h2>Спросить</h2><p class="dim">Ответ прозвучит на колонке.</p><div class="chips"><button>Расскажи интересный факт</button><button>Напомни через 10 минут проверить чайник</button><button>Добавь в список покупок молоко</button><button>Включи мою музыку</button></div><div id="log"></div><div class="row"><input id="text" placeholder="Напишите вопрос"><button class="btn" id="send" aria-label="Отправить"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div>
+ <div class="card"><h2>История</h2><div id="history" class="dim">Пока пусто</div></div>
 </section>
 
 <section class="page" id="speaker">
@@ -48,12 +63,13 @@ nav button.sel{background:var(--soft);color:var(--a)}
  <div class="card"><h2>Подключение</h2><p class="dim">Телефон и колонка должны быть в одной сети Wi-Fi.</p>
   <button class="btn soft" id="login">Войти в Яндекс</button><button class="btn" id="find">Найти колонки</button>
   <label for="ip">IP-адрес, если не определился сам</label><input id="ip" inputmode="decimal" placeholder="192.168.0.50">
-  <button class="btn soft" id="test">Проверить голос</button></div>
+  <button class="btn soft" id="test">Проверить голос</button><label for="vol">Громкость колонки</label><input type="range" id="vol" min="0" max="100" value="40"></div>
 </section>
 
 <section class="page" id="mind">
  <div class="card"><h2>О вас</h2><label for="name">Имя ассистента (не «Алиса»; можно варианты через запятую)</label><input id="name">
-  <label for="about">Расскажите о себе</label><textarea id="about" rows="3"></textarea></div>
+  <label for="city">Город</label><input id="city" placeholder="Например, Казань"><label for="style">Характер ассистента</label><input id="style" placeholder="Весёлый, спокойный, краткий…"><label for="about">Расскажите о себе</label><textarea id="about" rows="3"></textarea></div>
+ <div class="card"><h2>Список покупок</h2><label for="shop">По одной покупке в строке</label><textarea id="shop" rows="4"></textarea></div>
  <div class="card"><h2>Память</h2><p class="dim">То, что ассистент запомнил сам. Лишнее можно стереть.</p><label for="memory">По одному факту в строке</label><textarea id="memory" rows="6"></textarea></div>
  <button class="btn save">Сохранить</button>
 </section>
@@ -67,7 +83,7 @@ nav button.sel{background:var(--soft);color:var(--a)}
 
 <section class="page" id="setup">
  <div class="card"><h2>Прослушивание</h2><p class="dim">Отключите экономию батареи для приложения, чтобы телефон его не усыплял.</p><button class="btn soft" id="battery">Настройки батареи</button>
-  <label><input type="checkbox" id="flash" style="width:auto"> Световой сигнал колонки (опыт, меняет громкость на миг)</label></div>
+  <label class="switch"><span>Световой сигнал колонки<br><span class="dim">Опыт: громкость меняется на миг</span></span><input type="checkbox" id="flash"></label></div>
  <div class="card"><h2>Нейросеть</h2><label for="base">Адрес API</label><input id="base"><label for="key">API-ключ</label><input id="key" type="password">
   <label for="model">Модель</label><input id="model" list="models"><datalist id="models"></datalist><button class="btn soft" id="load">Загрузить список моделей</button></div>
  <div class="card"><h2>Оформление</h2><div class="themes"><button data-th="light">Светлое</button><button data-th="warm">Тёплое</button><button data-th="dark">Тёмное</button></div></div>
@@ -83,12 +99,13 @@ nav button.sel{background:var(--soft);color:var(--a)}
  <button data-p="setup"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Настройки</button>
 </nav>
 <script>
-const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)],F=['name','about','songs','base','model','memory','ip'];
+const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)],F=['name','about','songs','base','model','memory','ip','city','style','shop'];
 let devs=[],chosen='',platform='',turn=.4,px=0,moved=0,hits=[],dirty=false,tt;
 const call=(a,d={})=>A.call(a,JSON.stringify(d));
 function toast(t,ms=3500){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),ms)}
-function data(){const d={key:$('key').value,device_id:chosen,platform,flash:$('flash').checked?'1':''};F.forEach(f=>d[f]=$(f).value);return d}
-function save(){call('save',data());dirty=false}
+function data(){const d={key:$('key').value,device_id:chosen,platform,flash:$('flash').checked?'1':''};F.forEach(f=>d[f]=$(f).value);['memory','shop'].forEach(f=>{if(!edited[f])delete d[f]});return d}
+const edited={};
+function save(){call('save',data());dirty=false;delete edited.memory;delete edited.shop}
 function songs(){return $('songs').value.split('\n').filter(x=>x.trim())}
 function drawSongs(){$('list').replaceChildren(...songs().map((n,i)=>{const r=document.createElement('div');r.className='song';
  const p=document.createElement('button');p.className='play';p.textContent=n;p.onclick=()=>{save();call('play',{song:n})};
@@ -96,14 +113,14 @@ function drawSongs(){$('list').replaceChildren(...songs().map((n,i)=>{const r=do
  r.append(p,x);return r}))}
 function say(t,me){if(!t)return;const p=document.createElement('div');p.className='msg'+(me?' me':'');p.textContent=t;$('log').append(p);while($('log').children.length>8)$('log').firstChild.remove()}
 function on(e,d){
- if(e==='state'){if(!dirty){F.forEach(f=>$(f).value=d[f]);$('key').value=''}chosen=d.device_id;platform=d.platform;$('flash').checked=d.flash==='1';drawSongs();
+ if(e==='state'){if(!dirty){F.forEach(f=>$(f).value=d[f]);$('key').value=''}chosen=d.device_id;platform=d.platform;$('flash').checked=d.flash==='1';drawSongs();const rows=(d.log||'').split('\n').filter(Boolean).slice(-6).reverse();if(rows.length){$('history').replaceChildren(...rows.map(x=>{const [q,a]=x.split('\t'),e=document.createElement('p');e.style.marginTop='10px';const t=document.createElement('b');t.textContent=q;e.append(t,document.createElement('br'),a||'');return e}))}
   $('key').placeholder=d.hasKey?'Ключ сохранён':'Вставьте ключ';$('login').textContent=d.logged?'Вход в Яндекс выполнен':'Войти в Яндекс';
   $('listen').classList.toggle('on',d.listening);$('lt').textContent=d.listening?'Слушаю':'Прослушивание выключено';
   $('lh').textContent=d.listening?'Скажите: «'+d.name.split(',')[0]+', …»':'Нажмите, чтобы ассистент слушал постоянно';label()}
  if(e==='code')toast('Введите на странице Яндекса код: '+d.user_code,60000);
  if(e==='devices'){devs=d;toast(d.length?'Нажмите на колонку в комнате':'Колонки не найдены')}
  if(e==='models'){$('models').replaceChildren(...d.map(m=>new Option(m.id)));toast('Моделей: '+d.length+'. Выберите в поле «Модель»')}
- if(e==='answer')say(d);if(e==='note')toast(d);if(e==='error')toast('Ошибка: '+d,6000)}
+ if(e==='answer'){say(d);call('state')}if(e==='note')toast(d);if(e==='error')toast('Ошибка: '+d,6000)}
 function label(){const d=devs.find(d=>d.id===chosen);$('picked').textContent=d?d.name:chosen?'Колонка выбрана':'Колонка не выбрана'}
 
 /* 3D-комната */
@@ -142,12 +159,14 @@ cv.onpointerup=e=>{if(moved>8)return;const b=cv.getBoundingClientRect(),h=[...hi
 function theme(n){document.documentElement.dataset.theme=n;all('[data-th]').forEach(b=>b.classList.toggle('sel',b.dataset.th===n));try{localStorage.theme=n}catch(e){}}
 all('[data-th]').forEach(b=>b.onclick=()=>theme(b.dataset.th));
 all('[data-p]').forEach(b=>b.onclick=()=>{all('[data-p]').forEach(x=>x.classList.toggle('sel',x===b));all('.page').forEach(s=>s.classList.toggle('show',s.id===b.dataset.p));scrollTo(0,0)});
-F.concat('key').forEach(f=>$(f).oninput=()=>dirty=true);
+F.concat('key').forEach(f=>$(f).oninput=()=>{dirty=true;edited[f]=1});
 all('.save').forEach(b=>b.onclick=()=>{save();toast('Сохранено')});
 $('addsong').onclick=()=>{const v=$('song').value.trim();if(!v)return;$('songs').value=songs().concat(v).join('\n');$('song').value='';save();drawSongs()};
 $('stopmusic').onclick=()=>call('stopmusic');
 $('battery').onclick=()=>call('battery');
 $('flash').onchange=save;
+$('vol').onchange=()=>call('volume',{v:+$('vol').value});
+all('[data-q]').forEach(b=>b.onclick=()=>{$('text').value=b.dataset.q;$('send').click()});
 $('find').onclick=()=>{toast('Ищу колонки…',8000);call('find')};
 $('login').onclick=()=>call('login');
 $('test').onclick=()=>{save();setTimeout(()=>call('test'),300)};
@@ -157,7 +176,7 @@ $('send').onclick=()=>{const t=$('text').value.trim();if(!t)return;say(t,true);t
 all('.chips button').forEach(b=>b.onclick=()=>{$('text').value=b.textContent;$('send').click()});
 let saved='light';try{saved=localStorage.theme||'light'}catch(e){}theme(saved);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)call('state')});
-setInterval(()=>{if(!A.status||document.hidden)return;const s=A.status();if(!s)return;const [st,heard]=s.split('\n');
+setInterval(()=>{if(!A.status||document.hidden)return;const s=A.status();if(!s)return;const [st,heard]=s.split('\n');if(st!==window.last){window.last=st;call('state')}
  $('lt').textContent=st;if(heard)$('lh').textContent=heard.startsWith('Ошибка')?heard:'Услышано: «'+heard+'»'},300);
 requestAnimationFrame(draw);call('state');
 </script></body></html>
