@@ -137,6 +137,13 @@ public class ListenService extends Service implements RecognitionListener {
         rec.cancel();
         if (!cued) beep(ToneGenerator.TONE_PROP_ACK);
         show(q.isEmpty() ? "Отвечаю" : "Думаю…");
+        main.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (!busy || !running) return;
+                if (Core.searching) show("Ищу в интернете…");
+                main.postDelayed(this, 200);
+            }
+        }, 200);
         new Thread(() -> {
             String said = "", error = null;
             try {

@@ -39,12 +39,6 @@ final class Tools {
         return out.toString();
     }
 
-    static String rates() throws Exception {
-        JSONObject r = new JSONObject(get("https://open.er-api.com/v6/latest/USD")).getJSONObject("rates");
-        double rub = r.getDouble("RUB");
-        return String.format(java.util.Locale.FRANCE, "Доллар %.2f рубля, евро %.2f рубля.", rub, rub / r.getDouble("EUR"));
-    }
-
     private static String titles(String url, int max) throws Exception {
         Matcher m = Pattern.compile("(?s)<item><title>(.*?)</title>").matcher(get(url));
         StringBuilder out = new StringBuilder();
@@ -52,8 +46,6 @@ final class Tools {
             out.append(m.group(1).replace("&quot;", "\"").replace("&amp;", "&").replace("&#39;", "'")).append(". ");
         return out.toString();
     }
-    static String news() throws Exception { return titles("https://news.google.com/rss?hl=ru&gl=RU&ceid=RU:ru", 3); }
-
     /** Поиск: новости, Википедия и поисковик. Что ответит, то и берём. */
     static String search(String q) {
         StringBuilder out = new StringBuilder();
@@ -73,41 +65,23 @@ final class Tools {
         return out.toString();
     }
 
-    /** Команды, которым не нужна нейросеть. null = это не сюда. */
-    static String local(Context c, String s) throws Exception {
-        if (s.equals("повтори")) return last.isEmpty() ? "Пока нечего повторять." : last;
-        if (s.matches("(какая )?(сейчас )?погода( на улице| сегодня| сейчас)?")) return weather(Core.get(c, "city"));
-        if (s.matches("(какой )?курс( валют| доллара| евро)?( сегодня)?")) return rates();
-        if (s.matches("(расскажи |какие )?(последние )?новости( сегодня)?")) return news();
-        if (s.equals("доброе утро")) {
-            StringBuilder b = new StringBuilder("Доброе утро! ");
-            try { b.append(weather(Core.get(c, "city"))); } catch (Exception ignored) {}
-            if (!Core.get(c, "shop").isEmpty()) b.append(" В списке покупок: ").append(Core.get(c, "shop").replace("\n", ", ")).append(".");
-            try { b.append(" Новости: ").append(news()); } catch (Exception ignored) {}
-            return b.toString();
-        }
-        Matcher m = Pattern.compile("добавь в (список )?(покупок |покупки )?(.+)").matcher(s);
-        if (m.matches() && (m.group(1) != null || m.group(2) != null)) {
-            Core.put(c, "shop", (Core.get(c, "shop") + "\n" + m.group(3)).trim());
-            return "Добавил: " + m.group(3);
-        }
-        if (s.matches("(что (в )?|прочитай )(моем )?спис[а-я]+( покупок)?"))
-            return Core.get(c, "shop").isEmpty() ? "Список пуст." : "В списке: " + Core.get(c, "shop").replace("\n", ", ");
-        if (s.matches("очисти список( покупок)?")) { Core.put(c, "shop", ""); return "Список очищен."; }
-        if (s.startsWith("запомни ")) {
-            Core.put(c, "memory", (Core.get(c, "memory") + "\n" + s.substring(8)).trim());
-            return "Запомнил.";
-        }
-        m = Pattern.compile("напомни( мне)? через (\\d+ )?(секунд|минут|час)[а-я]*( .+)?").matcher(s);
-        if (m.matches()) {
-            long n = m.group(2) == null ? 1 : Long.parseLong(m.group(2).trim());
-            TimeUnit unit = m.group(3).equals("час") ? TimeUnit.HOURS : m.group(3).equals("минут") ? TimeUnit.MINUTES : TimeUnit.SECONDS;
-            String what = m.group(4) == null ? "время вышло" : m.group(4).trim();
-            Context app = c.getApplicationContext();
-            TIMERS.schedule(() -> { try { Core.say(app, "Напоминаю: " + what); } catch (Exception ignored) {} }, n, unit);
-            return "Хорошо, напомню.";
-        }
-        return null;
+    /** Напоминание произнесёт колонка. */
+    static void remind(Context c, long minutes, String text) {
+        Context app = c.getApplicationContext();
+        TIMERS.schedule(() -> { try { Core.say(app, "Напоминаю: " + text); } catch (Exception ignored) {} }, minutes, TimeUnit.MINUTES);
     }
-    static void remember(String answer) { last = answer; }
+
+    /** Проверяет, какие источники доступны с этого телефона. */
+    static String check() {
+        String[][] sites = {{"Новости", "https://news.google.com/rss?hl=ru&gl=RU&ceid=RU:ru"},
+            {"Википедия", "https://ru.wikipedia.org/w/api.php?action=query&format=json&meta=siteinfo"},
+            {"Поисковик", "https://html.duckduckgo.com/html/?q=test"},
+            {"Погода", "https://geocoding-api.open-meteo.com/v1/search?count=1&name=Paris"}};
+        StringBuilder out = new StringBuilder();
+        for (String[] x : sites) {
+            try { get(x[1]); out.append(x[0]).append(": работает. "); }
+            catch (Exception e) { out.append(x[0]).append(": нет. "); }
+        }
+        return out.toString();
+    }
 }

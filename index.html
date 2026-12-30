@@ -47,15 +47,17 @@ header{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;bor
 input[type=range]{padding:0;background:none;accent-color:var(--a);height:36px}
 .row .btn{font-size:24px;border-radius:16px}.song{align-items:stretch}.song button{border:1px solid var(--line)}.song .play::before{content:"▶";color:var(--a);font-size:11px;margin-right:12px}
 nav button{font-size:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.stats button{border:1px solid var(--line);background:var(--card);color:var(--dim);border-radius:20px;padding:14px 4px;font:12px system-ui,sans-serif;box-shadow:var(--shadow)}.stats b{display:block;font-size:22px;color:var(--a);margin-bottom:2px}
+#web{position:fixed;top:14px;left:50%;transform:translate(-50%,-90px);display:flex;gap:10px;align-items:center;white-space:nowrap;background:var(--a);color:#fff;font-weight:600;padding:11px 18px;border-radius:99px;box-shadow:0 12px 26px -10px var(--a);transition:.3s;z-index:3;visibility:hidden}
+#web.show{transform:translate(-50%,0);visibility:visible}#web svg{animation:globe 1.4s linear infinite}@keyframes globe{50%{transform:scale(.8) rotate(180deg)}to{transform:rotate(360deg)}}
 </style></head><body>
 <header><div class="logo"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 3v18M16 7v10M20 10v4"/></svg></div><div><h1>Свой голос</h1><p class="dim" id="sub">Ваш ассистент на колонке</p></div></header>
 
 <section class="page show" id="home">
  <div class="card hero"><button id="listen" aria-label="Прослушивание"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <h2 id="lt">Прослушивание выключено</h2><p class="dim" id="lh">Нажмите, чтобы ассистент слушал постоянно</p></div>
- <div class="tiles"><button data-q="какая погода"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 000-8 6 6 0 00-11-1 4.5 4.5 0 001 9z"/></svg>Погода</button><button data-q="расскажи новости"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>Новости</button><button data-q="курс валют"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M7 15l4-5 3 3 5-7"/></svg>Курсы</button><button data-q="доброе утро"><svg viewBox="0 0 24 24"><path d="M12 4v2M4 12h2M18 12h2M6 6l1.5 1.5M18 6l-1.5 1.5M8 14a4 4 0 018 0M3 18h18"/></svg>Сводка</button><button data-q="что в списке покупок"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 016 0"/></svg>Покупки</button><button data-q="повтори"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8H7M10 1L7 4l3 3"/></svg>Повторить</button></div>
- <div class="card"><h2>Спросить</h2><p class="dim">Ответ прозвучит на колонке.</p><div class="chips"><button>Расскажи интересный факт</button><button>Напомни через 10 минут проверить чайник</button><button>Добавь в список покупок молоко</button><button>Включи мою музыку</button></div><div id="log"></div><div class="row"><input id="text" placeholder="Напишите вопрос"><button class="btn" id="send" aria-label="Отправить"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div>
- <div class="card"><h2>История</h2><div id="history" class="dim">Пока пусто</div></div>
+ <div class="stats"><button data-go="speaker"><b id="s1">—</b>Колонка</button><button data-go="mind"><b id="s2">0</b>Записано</button><button data-go="mind"><b id="s3">0</b>Помню о вас</button></div>
+ <div class="card"><div id="log"></div><div class="row"><input id="text" placeholder="Напишите вопрос"><button class="btn" id="send" aria-label="Отправить"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div>
 </section>
 
 <section class="page" id="speaker">
@@ -69,6 +71,7 @@ nav button{font-size:10px}
 <section class="page" id="mind">
  <div class="card"><h2>О вас</h2><label for="name">Имя ассистента (не «Алиса»; можно варианты через запятую)</label><input id="name">
   <label for="city">Город</label><input id="city" placeholder="Например, Казань"><label for="style">Характер ассистента</label><input id="style" placeholder="Весёлый, спокойный, краткий…"><label for="about">Расскажите о себе</label><textarea id="about" rows="3"></textarea></div>
+ <div class="card"><h2>Заметки</h2><p class="dim">Скажите: «запиши, что…»</p><label for="notes">По заметке в строке</label><textarea id="notes" rows="4"></textarea></div>
  <div class="card"><h2>Список покупок</h2><label for="shop">По одной покупке в строке</label><textarea id="shop" rows="4"></textarea></div>
  <div class="card"><h2>Память</h2><p class="dim">То, что ассистент запомнил сам. Лишнее можно стереть.</p><label for="memory">По одному факту в строке</label><textarea id="memory" rows="6"></textarea></div>
  <button class="btn save">Сохранить</button>
@@ -85,12 +88,13 @@ nav button{font-size:10px}
  <div class="card"><h2>Прослушивание</h2><p class="dim">Отключите экономию батареи для приложения, чтобы телефон его не усыплял.</p><button class="btn soft" id="battery">Настройки батареи</button>
   <label class="switch"><span>Световой сигнал колонки<br><span class="dim">Опыт: громкость меняется на миг</span></span><input type="checkbox" id="flash"></label></div>
  <div class="card"><h2>Нейросеть</h2><label for="base">Адрес API</label><input id="base"><label for="key">API-ключ</label><input id="key" type="password">
-  <label for="model">Модель</label><input id="model" list="models"><datalist id="models"></datalist><button class="btn soft" id="load">Загрузить список моделей</button></div>
+  <label for="model">Модель</label><input id="model" list="models"><datalist id="models"></datalist><button class="btn soft" id="load">Загрузить список моделей</button><button class="btn soft" id="net">Проверить интернет</button></div>
  <div class="card"><h2>Оформление</h2><div class="themes"><button data-th="light">Светлое</button><button data-th="warm">Тёплое</button><button data-th="dark">Тёмное</button></div></div>
  <button class="btn save">Сохранить</button>
 </section>
 
 <div id="toast" role="status"></div>
+<div id="web" role="status"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Ищу в интернете…</div>
 <nav>
  <button data-p="home" class="sel"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg>Главная</button>
  <button data-p="speaker"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="5"/><path d="M6 9h12"/></svg>Колонка</button>
@@ -99,13 +103,13 @@ nav button{font-size:10px}
  <button data-p="setup"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Настройки</button>
 </nav>
 <script>
-const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)],F=['name','about','songs','base','model','memory','ip','city','style','shop'];
+const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)],F=['name','about','songs','base','model','memory','ip','city','style','shop','notes'];
 let devs=[],chosen='',platform='',turn=.4,px=0,moved=0,hits=[],dirty=false,tt;
 const call=(a,d={})=>A.call(a,JSON.stringify(d));
 function toast(t,ms=3500){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),ms)}
-function data(){const d={key:$('key').value,device_id:chosen,platform,flash:$('flash').checked?'1':''};F.forEach(f=>d[f]=$(f).value);['memory','shop'].forEach(f=>{if(!edited[f])delete d[f]});return d}
+function data(){const d={key:$('key').value,device_id:chosen,platform,flash:$('flash').checked?'1':''};F.forEach(f=>d[f]=$(f).value);['memory','shop','notes'].forEach(f=>{if(!edited[f])delete d[f]});return d}
 const edited={};
-function save(){call('save',data());dirty=false;delete edited.memory;delete edited.shop}
+function save(){call('save',data());dirty=false;delete edited.memory;delete edited.shop;delete edited.notes}
 function songs(){return $('songs').value.split('\n').filter(x=>x.trim())}
 function drawSongs(){$('list').replaceChildren(...songs().map((n,i)=>{const r=document.createElement('div');r.className='song';
  const p=document.createElement('button');p.className='play';p.textContent=n;p.onclick=()=>{save();call('play',{song:n})};
@@ -113,7 +117,7 @@ function drawSongs(){$('list').replaceChildren(...songs().map((n,i)=>{const r=do
  r.append(p,x);return r}))}
 function say(t,me){if(!t)return;const p=document.createElement('div');p.className='msg'+(me?' me':'');p.textContent=t;$('log').append(p);while($('log').children.length>8)$('log').firstChild.remove()}
 function on(e,d){
- if(e==='state'){if(!dirty){F.forEach(f=>$(f).value=d[f]);$('key').value=''}chosen=d.device_id;platform=d.platform;$('flash').checked=d.flash==='1';drawSongs();const rows=(d.log||'').split('\n').filter(Boolean).slice(-6).reverse();if(rows.length){$('history').replaceChildren(...rows.map(x=>{const [q,a]=x.split('\t'),e=document.createElement('p');e.style.marginTop='10px';const t=document.createElement('b');t.textContent=q;e.append(t,document.createElement('br'),a||'');return e}))}
+ if(e==='state'){if(!dirty){F.forEach(f=>$(f).value=d[f]);$('key').value=''}chosen=d.device_id;platform=d.platform;$('flash').checked=d.flash==='1';drawSongs();const n=x=>(x||'').split('\n').filter(Boolean).length;$('s2').textContent=n(d.shop)+n(d.notes);$('s3').textContent=n(d.memory);$('s1').textContent=d.device_id&&d.ip?'Есть':'Нет';
   $('key').placeholder=d.hasKey?'Ключ сохранён':'Вставьте ключ';$('login').textContent=d.logged?'Вход в Яндекс выполнен':'Войти в Яндекс';
   $('listen').classList.toggle('on',d.listening);$('lt').textContent=d.listening?'Слушаю':'Прослушивание выключено';
   $('lh').textContent=d.listening?'Скажите: «'+d.name.split(',')[0]+', …»':'Нажмите, чтобы ассистент слушал постоянно';label()}
@@ -167,6 +171,8 @@ $('battery').onclick=()=>call('battery');
 $('flash').onchange=save;
 $('vol').onchange=()=>call('volume',{v:+$('vol').value});
 all('[data-q]').forEach(b=>b.onclick=()=>{$('text').value=b.dataset.q;$('send').click()});
+$('net').onclick=()=>{toast('Проверяю…',20000);call('netcheck')};
+all('[data-go]').forEach(b=>b.onclick=()=>document.querySelector('nav [data-p='+b.dataset.go+']').click());
 $('find').onclick=()=>{toast('Ищу колонки…',8000);call('find')};
 $('login').onclick=()=>call('login');
 $('test').onclick=()=>{save();setTimeout(()=>call('test'),300)};
@@ -176,7 +182,7 @@ $('send').onclick=()=>{const t=$('text').value.trim();if(!t)return;say(t,true);t
 all('.chips button').forEach(b=>b.onclick=()=>{$('text').value=b.textContent;$('send').click()});
 let saved='light';try{saved=localStorage.theme||'light'}catch(e){}theme(saved);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)call('state')});
-setInterval(()=>{if(!A.status||document.hidden)return;const s=A.status();if(!s)return;const [st,heard]=s.split('\n');if(st!==window.last){window.last=st;call('state')}
+setInterval(()=>{if(!A.status||document.hidden)return;const [net,st,heard]=(A.status()||'0').split('\n');$('web').classList.toggle('show',net==='1');if(!st)return;if(st!==window.last){window.last=st;call('state')}
  $('lt').textContent=st;if(heard)$('lh').textContent=heard.startsWith('Ошибка')?heard:'Услышано: «'+heard+'»'},300);
 requestAnimationFrame(draw);call('state');
 </script></body></html>

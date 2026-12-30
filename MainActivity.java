@@ -14,7 +14,7 @@ import java.util.concurrent.*;
 import org.json.*;
 
 public class MainActivity extends Activity {
-    private static final String[] FIELDS = {"name", "about", "songs", "base", "model", "memory", "ip", "device_id", "platform", "flash", "city", "style", "shop", "log"};
+    private static final String[] FIELDS = {"name", "about", "songs", "base", "model", "memory", "ip", "device_id", "platform", "flash", "city", "style", "shop", "notes"};
     private final ExecutorService pool = Executors.newCachedThreadPool();
     private WebView web;
 
@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
     }
 
     @JavascriptInterface public String status() {
-        return ListenService.running ? ListenService.status + "\n" + ListenService.heardText : "";
+        return (Core.searching ? "1" : "0") + "\n" + (ListenService.running ? ListenService.status + "\n" + ListenService.heardText : "");
     }
 
     @JavascriptInterface public void call(String action, String json) {
@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
             case "listen": runOnUiThread(this::toggle); return;
             case "play": Core.command(this, "включи " + in.getString("song")); emit("note", JSONObject.quote("Отправил на колонку")); return;
             case "volume": Core.station(this, new JSONObject().put("command", "setVolume").put("volume", in.getInt("v") / 100.0)); return;
+            case "netcheck": emit("note", JSONObject.quote(Tools.check())); return;
             case "stopmusic": Core.command(this, "стоп"); return;
             case "battery": runOnUiThread(() -> startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))); return;
         }
